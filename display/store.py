@@ -1,7 +1,13 @@
 from contextlib import contextmanager
+from threading import RLock
 
 from issue.dispatch import require_lane
 from service import open_store, write
+
+
+# Serializes cite/peer-basis/emit/close handling inside one lane process so the
+# cross-lane handshake never observes half-applied local state.
+LANE_LOCK = RLock()
 
 
 def open_lane_store(path, lane, *, initialize=False):
@@ -32,6 +38,21 @@ def init_lane_store(db):
         db.execute('''CREATE TABLE IF NOT EXISTS close_requests (
             close_id TEXT PRIMARY KEY,
             round_id TEXT NOT NULL REFERENCES lane_closes(round_id)
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS body_commitments (
+            round_id TEXT NOT NULL,
+            lane TEXT NOT NULL,
+            dispatch_id TEXT NOT NULL,
+            basis_lane TEXT NOT NULL,
+            basis_dispatch_id TEXT NOT NULL,
+            basis_kind TEXT NOT NULL CHECK (basis_kind IN ('receipt', 'promise')),
+            PRIMARY KEY (round_id, lane, dispatch_id)
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS cite_requests (
+            request_id TEXT PRIMARY KEY,
+            round_id TEXT NOT NULL,
+            lane TEXT NOT NULL,
+            dispatch_id TEXT NOT NULL
         )''')
 
 

@@ -5,7 +5,7 @@ from issue.dispatch import LANES
 from issue.host_store import host_write
 from issue.playlists import find_round_playlist
 from review.archive import Folio, encode_folio, get_sealed_folio, get_verified_closes, save_verified_close, seal_folio
-from review.close_evidence import verify_close_result
+from review.close_evidence import verify_close_result, verify_cross_lane_references
 from review.coverage import calculate_coverage
 from service import Rejected
 
@@ -32,6 +32,8 @@ def reconcile(db, round_id, folio_id, closes):
         known = get_verified_closes(db, round_id, folio_id)
         additions = {}
         for result in closes:
+            # Per-lane evidence (round, version, lane, prefix, provenance) is
+            # validated before any write; rejected requests change nothing.
             verified = verify_close_result(snapshot, result)
             old = known.get(result.lane) or additions.get(result.lane)
             if old is None:
@@ -47,12 +49,15 @@ def reconcile(db, round_id, folio_id, closes):
         missing = tuple(lane for lane in LANES if lane not in known)
         if missing:
             return ReconciliationResult('pending', missing)
+        complete = {lane: known[lane].result for lane in LANES}
+        # Cross-lane reference credit needs both original close pieces.
+        verify_cross_lane_references(snapshot, complete)
         questions = list_accepted_questions(db, round_id)
         folio = Folio(
             round_id=round_id,
             folio_id=folio_id,
             version=snapshot.version,
-            closes={lane: known[lane].result for lane in LANES},
+            closes=complete,
             coverage=calculate_coverage(questions, known),
         )
         seal_folio(db, folio)

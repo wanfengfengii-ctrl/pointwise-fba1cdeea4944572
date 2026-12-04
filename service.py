@@ -1,4 +1,5 @@
 import json
+import signal
 import sqlite3
 from contextlib import closing, contextmanager
 from http.client import HTTPConnection
@@ -111,7 +112,14 @@ class JsonHandler(BaseHTTPRequestHandler):
         return
 
 
+def _terminate(signum, frame):
+    raise KeyboardInterrupt()
+
+
 def run_server(server):
+    # SIGTERM should unwind the same way as Ctrl-C so callers' cleanup
+    # (for example the lane endpoint file) always runs.
+    signal.signal(signal.SIGTERM, _terminate)
     with server:
         print(pack({'port': server.server_port}), flush=True)
         try:

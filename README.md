@@ -40,10 +40,13 @@ python3 -B -m display.lane_http --db waiting.sqlite3 --lane waiting --round char
 | --- | --- | --- |
 | `/install` | `round_id, lane, manifest` | `round_id, lane, version, installation_id, start_position` |
 | `/emit` | `round_id, lane, dispatch_id` | 本路首执 |
+| `/cite` | `round_id, lane, dispatch_id, request_id` | 援引首执，缺对厅依据时返 202 |
 | `/receipt` | `round_id, lane, dispatch_id` | `receipt`，无首执时为 `null` |
 | `/close` | `round_id, lane, close_id` | 完整收台件 |
 
-`manifest` 直接取签发响应 `manifests[lane]`，其中 `dispatches` 依播单顺序排列，每项保存 `dispatch_id, position, answer_id, text, question_ids`。派发号是完整字符串，调用者应原样传回。首执保存 `round_id, lane, version, dispatch_id, sequence, answer_id, text, question_ids`。收台件包含 `round_id, lane, version, close_id, cutoff, receipts`，原样放入 `/reconcile` 的 `closes` 数组。可分批交回，也可传空数组查欠路。`pending` 表示待核，`sealed` 表示已封存。封存件中的 `closes` 按路索引，`coverage.lanes` 记录各路 `answered` 和 `unanswered`，`coverage.round_unanswered` 记录全场未答原号。
+`manifest` 直接取签发响应 `manifests[lane]`，其中 `dispatches` 依播单顺序排列，每项保存 `dispatch_id, position, answer_id, text, question_ids`；配置了援引时另带 `reference`。派发号是完整字符串，调用者应原样传回。首执保存 `round_id, lane, version, dispatch_id, sequence, answer_id, text, question_ids`，援引项另带 `display_kind`（`body`/`reference`）与 `reference_basis`。收台件包含 `round_id, lane, version, close_id, cutoff, receipts`，有未清偿正文承诺时另带 `body_commitments`，原样放入 `/reconcile` 的 `closes` 数组。可分批交回，也可传空数组查欠路。`pending` 表示待核，`sealed` 表示已封存。封存件中的 `closes` 按路索引，`coverage.lanes` 记录各路 `answered` 和 `unanswered`，`coverage.round_unanswered` 记录全场未答原号。
+
+两台字幕台通过各自数据库同目录下的 `lane-endpoint.<round>.<lane>.json` 端点文件发现对厅回环端口，无需额外启动参数；两台库放在同一目录即可互通，分别启停或按原库路径重开后端点会重新登记。援引细则见 `LANE_REFERENCE.md`。
 
 HTTP 400 返回输入、场路或证据格式错误，404 用于请求的场次、装载或播单不存在，409 用于业务资格或原号冲突。错误体提供 `error`，例如 `question_conflict`、`member_claimed`、`out_of_order` 和 `lane_closed`。复盘核验交回件与固定播单的场、路、版本、连续实出前缀及全文出处。交回渠道由场务控制，服务面向本机运行。
 

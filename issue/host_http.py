@@ -11,7 +11,7 @@ from editor.groups import init_groups
 from intake.cutoff import cut_off_round
 from intake.questions import init_questions, list_accepted_questions, submit
 from intake.rounds import init_rounds, open_round
-from issue.history import init_issue_history, publish
+from issue.history import init_issue_history, parse_reference, publish
 from issue.host_store import host_write, open_host_store
 from issue.playlists import init_playlists
 from review.archive import init_folios
@@ -59,8 +59,10 @@ class HostRequestHandler(JsonHandler):
                 draft = AnswerDraft(body['answer_id'], texts(body['question_ids']), body['text'])
                 return confirm(db, round_id, draft)
             if path == '/publish':
-                fields(body, 'round_id', 'signing_id')
-                return publish(db, round_id, body['signing_id'])
+                if body.keys() != {'round_id', 'signing_id'} and body.keys() != {
+                        'round_id', 'signing_id', 'reference_answer_id', 'reference_text'}:
+                    raise Rejected('invalid_input', 400)
+                return publish(db, round_id, body['signing_id'], parse_reference(body))
             if path == '/reconcile':
                 fields(body, 'round_id', 'folio_id', 'closes')
                 closes = tuple(decode_close_result(value) for value in array(body['closes']))
