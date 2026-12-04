@@ -1,0 +1,15 @@
+{
+  "round_id": "reference-demo",
+  "signing_id": "reference-sign",
+  "folio_id": "reference-folio",
+  "question": {"question_id": "P", "text": "讲义在哪里领？"},
+  "answer": {"answer_id": "A", "question_ids": ["P"], "text": "会后可在出口领取讲义。"},
+  "reference_text": "请到另一厅看领取讲义的答复。",
+  "expected_coverage": {
+    "lanes": {
+      "hall": {"answered": ["P"], "unanswered": []},
+      "waiting": {"answered": ["P"], "unanswered": []}
+    },
+    "round_unanswered": []
+  }
+}

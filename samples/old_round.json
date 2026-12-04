@@ -1,0 +1,27 @@
+{
+  "round_id": "charity-01",
+  "signing_id": "sign-charity-01",
+  "folio_id": "folio-charity-01",
+  "questions": [
+    {"question_id": "P", "text": "周六讲堂几点开放？"},
+    {"question_id": "Q", "text": "会后在哪里领纸质讲义？"},
+    {"question_id": "R", "text": "周六上午几点可以进大厅？"},
+    {"question_id": "U", "text": "本月下一场讲什么？"}
+  ],
+  "answers": [
+    {"answer_id": "B", "question_ids": ["Q"], "text": "会后可在出口领讲义。"},
+    {"answer_id": "A", "question_ids": ["R", "P"], "text": "周六上午九点开放。"}
+  ],
+  "shown": {"hall": 1, "waiting": 2},
+  "expected": {
+    "lanes": {
+      "hall": {"answered": ["P", "R"], "unanswered": ["Q", "U"]},
+      "waiting": {"answered": ["P", "Q", "R"], "unanswered": ["U"]}
+    },
+    "round_unanswered": ["U"]
+  },
+  "expected_receipts": {
+    "hall": [[1, "A", "周六上午九点开放。", ["P", "R"]]],
+    "waiting": [[1, "A", "周六上午九点开放。", ["P", "R"]], [2, "B", "会后可在出口领讲义。", ["Q"]]]
+  }
+}
